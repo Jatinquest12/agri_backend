@@ -28,21 +28,61 @@ const demoPhone = (): string | undefined => {
   return raw ? normalizePhone(raw) : undefined;
 };
 
-const assertDemoPhoneAllowed = (phone: string): void => {
-  const allowed = demoPhone();
-  if (allowed && phone !== allowed) {
-    throw new Error(`Demo login: use mobile number ${allowed}.`);
-  }
-};
-
-const resolveRoleForPhone = (phone: string): UserRole => {
+const parseAdminPhones = (): string[] => {
   const raw = process.env.ADMIN_PHONES ?? "";
-  const admins = raw
+  return raw
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean)
     .map((s) => normalizePhone(s));
-  return admins.includes(phone) ? "admin" : "farmer";
+};
+
+const parseAgronomistPhones = (): string[] => {
+  const raw = process.env.AGRONOMIST_PHONES ?? "";
+  return raw
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s) => normalizePhone(s));
+};
+
+const assertDemoPhoneAllowed = (phone: string): void => {
+  const allowedDemo = demoPhone();
+  if (!allowedDemo) {
+    return;
+  }
+  const alsoAllowed = [...parseAdminPhones(), ...parseAgronomistPhones()];
+  if (phone === allowedDemo || alsoAllowed.includes(phone)) {
+    return;
+  }
+  const hint = alsoAllowed.length
+    ? `, or an admin/agronomist number (${alsoAllowed.join(", ")})`
+    : "";
+  throw new Error(`Demo login: use mobile number ${allowedDemo}${hint}.`);
+};
+
+const resolveRoleForPhone = (phone: string): UserRole => {
+  if (parseAdminPhones().includes(phone)) {
+    return "admin";
+  }
+  if (parseAgronomistPhones().includes(phone)) {
+    return "agronomist";
+  }
+  return "farmer";
+};
+
+const syncUserRole = async (user: AppUser): Promise<AppUser> => {
+  const role = resolveRoleForPhone(user.phone);
+  if (user.role === role) {
+    return user;
+  }
+  const updated = { ...user, role };
+  if (isDatabaseEnabled()) {
+    await userRepository.updateRole(user.id, role);
+  } else {
+    store.usersById.set(user.id, updated);
+  }
+  return updated;
 };
 
 const newUserId = (): string =>
@@ -109,11 +149,11 @@ export const authService = {
     }
     store.otpChallenges.delete(phone);
 
+    const role = resolveRoleForPhone(phone);
     let user: AppUser | undefined;
     if (isDatabaseEnabled()) {
       user = (await userRepository.findByPhone(phone)) ?? undefined;
       if (!user) {
-        const role = resolveRoleForPhone(phone);
         user = {
           id: newUserId(),
           phone,
@@ -121,11 +161,13 @@ export const authService = {
           created_at: new Date().toISOString(),
         };
         await userRepository.insert(user);
+      } else if (user.role !== role) {
+        user = { ...user, role };
+        await userRepository.updateRole(user.id, role);
       }
     } else {
       let userId = store.usersByPhone.get(phone);
       if (!userId) {
-        const role = resolveRoleForPhone(phone);
         const u: AppUser = {
           id: newUserId(),
           phone,
@@ -135,6 +177,12 @@ export const authService = {
         store.usersById.set(u.id, u);
         store.usersByPhone.set(phone, u.id);
         userId = u.id;
+      } else {
+        const existing = store.usersById.get(userId)!;
+        if (existing.role !== role) {
+          const updated = { ...existing, role };
+          store.usersById.set(userId, updated);
+        }
       }
       user = store.usersById.get(userId!);
     }
@@ -142,6 +190,7 @@ export const authService = {
     if (!user) {
       throw new Error("User record missing.");
     }
+    user = await syncUserRole(user);
 
     const sessionId = newSessionId();
     const expiresAt = new Date(
@@ -185,6 +234,7 @@ export const authService = {
       if (!user) {
         throw new Error("User not found.");
       }
+      const synced = await syncUserRole(user);
       await sessionRepository.revoke(claims.sid);
 
       const sessionId = newSessionId();
@@ -200,10 +250,10 @@ export const authService = {
       await sessionRepository.insert(nextSession);
 
       return {
-        access_token: signAccessToken(user),
-        refresh_token: signRefreshToken(user.id, sessionId),
+        access_token: signAccessToken(synced),
+        refresh_token: signRefreshToken(synced.id, sessionId),
         expires_in: process.env.JWT_ACCESS_TTL ?? "15m",
-        user,
+        user: synced,
       };
     }
 
@@ -221,6 +271,7 @@ export const authService = {
     if (!user) {
       throw new Error("User not found.");
     }
+    const synced = await syncUserRole(user);
     store.revokedRefreshSessionIds.add(claims.sid);
     store.refreshSessionsById.delete(claims.sid);
 
@@ -236,10 +287,10 @@ export const authService = {
     });
 
     return {
-      access_token: signAccessToken(user),
-      refresh_token: signRefreshToken(user.id, sessionId),
+      access_token: signAccessToken(synced),
+      refresh_token: signRefreshToken(synced.id, sessionId),
       expires_in: process.env.JWT_ACCESS_TTL ?? "15m",
-      user,
+      user: synced,
     };
   },
 
@@ -271,20 +322,22 @@ export const authService = {
       if (!user) {
         throw new Error("User not found.");
       }
-      if (user.role !== claims.role || user.phone !== claims.phone) {
+      const synced = await syncUserRole(user);
+      if (synced.role !== claims.role || synced.phone !== claims.phone) {
         throw new Error("Token stale.");
       }
-      return user;
+      return synced;
     }
 
     const user = store.usersById.get(claims.sub);
     if (!user) {
       throw new Error("User not found.");
     }
-    if (user.role !== claims.role || user.phone !== claims.phone) {
+    const synced = await syncUserRole(user);
+    if (synced.role !== claims.role || synced.phone !== claims.phone) {
       throw new Error("Token stale.");
     }
-    return user;
+    return synced;
   },
 
   async getUserById(id: string): Promise<AppUser | null> {

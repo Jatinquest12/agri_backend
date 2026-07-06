@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "crypto";
 import { isDatabaseEnabled } from "../../db/connection";
 import { auditRepository } from "../../db/repositories/audit.repository";
 import { store } from "../../data/store";
@@ -26,7 +26,9 @@ const persistEntry = async (entry: AuditLogEntry): Promise<void> => {
 
 export const auditService = {
   append(params: AppendParams): AuditLogEntry {
-    const id = store.nextId("audit");
+    const id = isDatabaseEnabled()
+      ? `audit-${randomUUID()}`
+      : store.nextId("audit");
     const timestamp = new Date().toISOString();
     const metadata = params.metadata ?? {};
     const prev = store.lastAuditEntryHash;

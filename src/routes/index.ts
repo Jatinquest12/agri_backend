@@ -17,6 +17,7 @@ import { filesRouter } from "../modules/files/files.routes";
 import { notificationsRouter } from "../modules/notifications/notifications.routes";
 import { auditRouter } from "../modules/audit/audit.routes";
 import { blockchainRouter } from "../modules/blockchain/blockchain.routes";
+import { satelliteRouter } from "../modules/satellite/satellite.routes";
 
 export const apiRouter = Router();
 
@@ -63,6 +64,7 @@ apiRouter.use("/notifications", notificationsRouter);
 apiRouter.use("/audit", auditRouter);
 apiRouter.use("/blockchain", blockchainRouter);
 apiRouter.use("/monitoring", monitoringRouter);
+apiRouter.use("/satellite", satelliteRouter);
 apiRouter.use("/poa", poaRouter);
 apiRouter.use("/insurance", insuranceRouter);
 apiRouter.use("/credit", creditRouter);

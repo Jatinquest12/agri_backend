@@ -12,13 +12,14 @@ Express + TypeScript backend aligned with the Agritrust proposal workflow:
 
 ## MVP platform services (in-memory)
 
-Authentication uses OTP + JWT access/refresh tokens, RBAC (`farmer`, `admin`, `agronomist`), and refresh session revocation. Farm APIs add GeoJSON validation, duplicate heuristics, QR payloads, and admin/agronomist updates. Ingestion queues jobs with satellite/weather/manual stubs. Proof engine builds canonical JSON, SHA-256 hashes, optional `anchorProof` ledger entries, and public verify. Files support signed upload tickets, AES-256-GCM versions, and lifecycle flags. Notifications use Resend/Twilio/SMTP when configured, with outbox retry workers. Audit logs persist to PostgreSQL when `DATABASE_URL` is set. Weather/satellite ingestion uses Open-Meteo and NASA POWER (free). Files upload to local `STORAGE_LOCAL_PATH` or S3/MinIO.
+Authentication uses OTP + JWT access/refresh tokens, RBAC (`farmer`, `admin`, `agronomist`), and refresh session revocation. Farm APIs add GeoJSON validation, duplicate heuristics, QR payloads, and admin/agronomist updates. Ingestion queues jobs with satellite/weather/manual stubs. Proof engine builds canonical JSON, SHA-256 hashes, optional `anchorProof` ledger entries, and public verify. Files support signed upload tickets, AES-256-GCM versions, and lifecycle flags. Notifications use Resend/Twilio/SMTP when configured, with outbox retry workers. Audit logs persist to PostgreSQL when `DATABASE_URL` is set. Weather/satellite ingestion uses Open-Meteo, NASA POWER, and Bhuvan LULC 50k (NRSC). Files upload to local `STORAGE_LOCAL_PATH` or S3/MinIO.
 
 | Area | Routes |
 | --- | --- |
 | Auth | `POST /api/auth/otp/request`, `POST /api/auth/otp/verify`, `POST /api/auth/refresh`, `POST /api/auth/logout`, `GET /api/auth/me` |
 | Farms | `POST /api/farms/geojson/validate`, `POST /api/farms/duplicate-check`, `PATCH /api/farms/:farmId`, `GET /api/farms/:farmId/qr` (+ existing register/list/get) |
 | Ingestion | `POST /api/ingestion/jobs`, `GET /api/ingestion/jobs/:jobId`, `POST /api/ingestion/jobs/:jobId/process` |
+| Satellite (Bhuvan LULC) | `GET /api/satellite/lulc`, `GET /api/satellite/lulc/pie`, `GET /api/satellite/farms/:farmId/lulc` |
 | Proof | `POST /api/proof/create`, `GET /api/proof/:id`, `POST /api/proof/verify` (+ legacy `/documents` routes) |
 | Blockchain | `GET /api/blockchain/status` — Fabric gateway health (`Health` on each contract when `FABRIC_ENABLED=true`) |
 | Files | `POST /api/files/upload/init`, `PUT /api/files/raw/:uploadId`, `POST /api/files/upload/:uploadId/complete`, `GET /api/files/:assetId/versions`, `GET /api/files/:assetId/download`, `PATCH /api/files/:assetId/lifecycle` |
@@ -27,7 +28,7 @@ Authentication uses OTP + JWT access/refresh tokens, RBAC (`farmer`, `admin`, `a
 | Analytics | `GET /api/analytics/dashboard`, `GET /api/analytics/farms/:farmId`, `GET /api/analytics/crops/trends` |
 | OpenAPI aliases | `POST /api/farm/create`, `GET /api/farm/:id`, `PUT /api/farm/update`, `POST /api/sensor/data`, `POST /api/satellite/data`, `POST /api/weather/data`, `POST /api/proof/create`, `GET /api/proof/:id`, `POST /api/proof/verify` |
 
-Copy `.env.example` to `.env`. For deterministic OTP in dev set `DEMO_OTP=123456`. Grant admin with `ADMIN_PHONES` (comma-separated digits matching normalized phone).
+Copy `.env.example` to `.env`. For deterministic OTP in dev set `DEMO_OTP=123456`. Grant admin with `ADMIN_PHONES` (comma-separated digits). When `DEMO_PHONE` is set, admin phones in `ADMIN_PHONES` are also allowed to request OTP.
 
 **Frontend:** In `agri_frontend/agro_frontend`, copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_BACKEND_API_BASE` (must end with `/api`) to match this server. Farmer and admin dashboards, farm lists, farm detail, public `/verify/p/[farmId]`, farmer proof, and admin verification consume `GET /api/farms`, `GET /api/farms/:farmId`, `GET /api/blockchain/status`, and `GET /api/proof/verify`.
 

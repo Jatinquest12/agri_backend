@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { monitoringService } from "./monitoring.service";
+import { ingestionService } from "../ingestion/ingestion.service";
 
 export const monitoringRouter = Router();
 
@@ -29,13 +30,36 @@ monitoringRouter.post("/:farmId/ingest/iot", (req, res) => {
   }
 });
 
-monitoringRouter.post("/:farmId/ingest/satellite", (req, res) => {
+monitoringRouter.post("/:farmId/ingest/satellite", async (req, res) => {
   const { farmId } = req.params;
-  const { ndvi_index, crop_index, timestamp } = req.body;
+  const { ndvi_index, crop_index, timestamp, fetch_bhuvan, year, distcode, statcode } =
+    req.body;
+
+  if (fetch_bhuvan === true) {
+    try {
+      const { job } = await ingestionService.enqueueAndProcess({
+        farm_id: farmId,
+        source: "satellite",
+        payload: {
+          fetch_bhuvan: true,
+          year: year === "0506" || year === "1112" ? year : "1112",
+          distcode: typeof distcode === "string" ? distcode : undefined,
+          statcode: typeof statcode === "string" ? statcode : undefined,
+        },
+      });
+      return res.status(202).json({
+        message:
+          "Satellite ingestion queued (NASA POWER + Bhuvan LULC when district/state code and token are configured).",
+        job,
+      });
+    } catch (error) {
+      return res.status(400).json({ message: (error as Error).message });
+    }
+  }
 
   if (typeof ndvi_index !== "number") {
     return res.status(400).json({
-      message: "Required field: ndvi_index",
+      message: "Required field: ndvi_index (or set fetch_bhuvan: true)",
     });
   }
 

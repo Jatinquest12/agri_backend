@@ -1,5 +1,5 @@
 import { app } from "./app";
-import { isDatabaseEnabled } from "./db/connection";
+import { ensureDatabaseExists, isDatabaseEnabled } from "./db/connection";
 import { runMigrations } from "./db/migrate";
 import { farmRepository } from "./db/repositories/farm.repository";
 import { proofRepository } from "./db/repositories/proof.repository";
@@ -11,6 +11,7 @@ const port = Number(process.env.PORT ?? 5000);
 
 async function main(): Promise<void> {
   if (isDatabaseEnabled()) {
+    await ensureDatabaseExists();
     await runMigrations();
     await farmRepository.hydrateToStore();
     await auditService.hydrateFromDatabase();

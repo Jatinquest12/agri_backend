@@ -72,6 +72,7 @@ export const store = {
   /** Ingestion queue (job ids FIFO) */
   ingestionQueue: [] as string[],
   ingestionJobs: new Map<string, IngestionJob>(),
+  ingestionPayloads: new Map<string, Record<string, unknown>>(),
   /** Notifications outbox */
   notificationJobs: new Map<string, NotificationJob>(),
   notificationQueue: [] as string[],

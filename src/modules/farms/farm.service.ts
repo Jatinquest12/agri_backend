@@ -254,6 +254,8 @@ export const farmService = {
         | "boundary_geojson"
         | "ownership_status"
         | "status"
+        | "district_code"
+        | "state_code"
       >
     >,
   ): Promise<Farm> {
@@ -338,6 +340,17 @@ export const farmService = {
     }
     if (patch.status !== undefined && isAdmin) {
       farm.status = patch.status;
+    }
+    if (patch.district_code !== undefined) {
+      const code = String(patch.district_code).trim();
+      if (code && !/^\d{4}$/.test(code)) {
+        throw new Error("district_code must be a 4-digit Bhuvan code (e.g. 2301).");
+      }
+      farm.district_code = code || undefined;
+    }
+    if (patch.state_code !== undefined) {
+      const code = String(patch.state_code).trim().toUpperCase();
+      farm.state_code = code || undefined;
     }
 
     farm.updated_at = new Date().toISOString();

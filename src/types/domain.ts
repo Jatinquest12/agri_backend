@@ -36,6 +36,10 @@ export interface Farm {
   qr_token?: string;
   /** Optional boundary override (GeoJSON Feature) */
   boundary_geojson?: GeoJSONPolygonFeature;
+  /** Bhuvan LULC district code (4 digits: state + district, e.g. 2301) */
+  district_code?: string;
+  /** Bhuvan LULC state code (e.g. TS, AP) */
+  state_code?: string;
 }
 
 export type FarmOwnershipStatus =

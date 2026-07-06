@@ -1,0 +1,10 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.shortToken = exports.sha256Buffer = exports.sha256 = void 0;
+const crypto_1 = require("crypto");
+const sha256 = (input) => (0, crypto_1.createHash)("sha256").update(input).digest("hex");
+exports.sha256 = sha256;
+const sha256Buffer = (buf) => (0, crypto_1.createHash)("sha256").update(buf).digest("hex");
+exports.sha256Buffer = sha256Buffer;
+const shortToken = (prefix) => `${prefix}-${(0, crypto_1.randomBytes)(6).toString("hex")}`;
+exports.shortToken = shortToken;

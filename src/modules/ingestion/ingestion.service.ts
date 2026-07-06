@@ -48,6 +48,7 @@ export const ingestionService = {
       updated_at: now,
     };
     store.ingestionJobs.set(id, job);
+    store.ingestionPayloads.set(id, params.payload);
     store.ingestionQueue.push(id);
     void persistJob(job, params.payload);
 
@@ -84,7 +85,17 @@ export const ingestionService = {
     try {
       let rows: import("../../types/domain").NormalizedFarmData[] = [];
       if (job.source === "satellite") {
-        rows = await fetchSatelliteNormalizedRows(job.farm_id);
+        const payload = store.ingestionPayloads.get(id) ?? {};
+        rows = await fetchSatelliteNormalizedRows(job.farm_id, {
+          year:
+            payload.year === "0506" || payload.year === "1112"
+              ? payload.year
+              : undefined,
+          distcode:
+            typeof payload.distcode === "string" ? payload.distcode : undefined,
+          statcode:
+            typeof payload.statcode === "string" ? payload.statcode : undefined,
+        });
       } else if (job.source === "weather") {
         rows = await fetchWeatherNormalizedRows(job.farm_id);
       } else {

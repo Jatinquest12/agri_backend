@@ -33,4 +33,11 @@ export const userRepository = {
       [user.id, user.phone, user.role, user.name ?? null, user.created_at],
     );
   },
+
+  async updateRole(id: string, role: AppUser["role"]): Promise<void> {
+    await getPool().query("UPDATE app_users SET role = $2 WHERE id = $1", [
+      id,
+      role,
+    ]);
+  },
 };
