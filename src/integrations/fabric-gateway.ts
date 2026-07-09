@@ -12,7 +12,13 @@ import {
   signers,
 } from "@hyperledger/fabric-gateway";
 
-export type FabricContractKind = "farmRegistry" | "dataAnchor" | "proofStore";
+export type FabricContractKind =
+  | "farmRegistry"
+  | "dataAnchor"
+  | "proofStore"
+  | "credit"
+  | "insurance"
+  | "marketplace";
 
 type FabricConfig = {
   endpoint: string;
@@ -40,6 +46,9 @@ const CONTRACT_CLASS: Record<FabricContractKind, string> = {
   farmRegistry: "FarmRegistryContract",
   dataAnchor: "DataAnchorContract",
   proofStore: "ProofStoreContract",
+  credit: "CreditContract",
+  insurance: "InsuranceContract",
+  marketplace: "MarketplaceContract",
 };
 
 let sessionPromise: Promise<FabricSession> | undefined;
@@ -69,6 +78,9 @@ const loadFabricConfig = (): FabricConfig => {
         farmRegistry: singleChaincode ?? getEnv("FABRIC_CHAINCODE"),
         dataAnchor: singleChaincode ?? getEnv("FABRIC_CHAINCODE"),
         proofStore: singleChaincode ?? getEnv("FABRIC_CHAINCODE"),
+        credit: singleChaincode ?? getEnv("FABRIC_CHAINCODE"),
+        insurance: singleChaincode ?? getEnv("FABRIC_CHAINCODE"),
+        marketplace: singleChaincode ?? getEnv("FABRIC_CHAINCODE"),
       }
     : {
         farmRegistry:
@@ -77,6 +89,12 @@ const loadFabricConfig = (): FabricConfig => {
           getEnvOptional("FABRIC_CHAINCODE_DATA") ?? "dataanchorcc",
         proofStore:
           getEnvOptional("FABRIC_CHAINCODE_PROOF") ?? "proofstorecc",
+        credit:
+          getEnvOptional("FABRIC_CHAINCODE_CREDIT") ?? "creditcc",
+        insurance:
+          getEnvOptional("FABRIC_CHAINCODE_INSURANCE") ?? "insurancecc",
+        marketplace:
+          getEnvOptional("FABRIC_CHAINCODE_MARKET") ?? "marketplacecc",
       };
 
   return {
@@ -92,6 +110,9 @@ const loadFabricConfig = (): FabricConfig => {
       farmRegistry: getEnvOptional("FABRIC_CHANNEL_FARM"),
       dataAnchor: getEnvOptional("FABRIC_CHANNEL_DATA"),
       proofStore: getEnvOptional("FABRIC_CHANNEL_PROOF"),
+      credit: getEnvOptional("FABRIC_CHANNEL_CREDIT"),
+      insurance: getEnvOptional("FABRIC_CHANNEL_INSURANCE"),
+      marketplace: getEnvOptional("FABRIC_CHANNEL_MARKET"),
     },
     chaincodeByKind,
     singleChaincode: aggregated ? (singleChaincode ?? getEnv("FABRIC_CHAINCODE")) : undefined,

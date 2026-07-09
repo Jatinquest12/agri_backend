@@ -44,7 +44,7 @@ export const workflowService = {
     const ai_output = monitoringService.runAiInference(farmId);
     const proof = await poaService.generate(farmId);
     const claim = await insuranceService.evaluate(farmId, input.claim_threshold ?? 45);
-    const credit_profile = creditService.generateForFarmer(farm.aadhaar_id);
+    const credit_profile = await creditService.generateForFarmer(farm.aadhaar_id);
     const traceability = traceabilityService.tagProduct(farmId, {
       product_name: input.product?.product_name ?? "Produce Batch",
       batch_number: input.product?.batch_number ?? `BATCH-${Date.now()}`,

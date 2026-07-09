@@ -18,6 +18,7 @@ import { notificationsRouter } from "../modules/notifications/notifications.rout
 import { auditRouter } from "../modules/audit/audit.routes";
 import { blockchainRouter } from "../modules/blockchain/blockchain.routes";
 import { satelliteRouter } from "../modules/satellite/satellite.routes";
+import { marketplaceRouter } from "../modules/marketplace/marketplace.routes";
 
 export const apiRouter = Router();
 
@@ -40,13 +41,14 @@ apiRouter.get("/", (_req, res) => {
       "insurance-automation",
       "credit-scoring",
       "marketplace-traceability",
+      "commodity-tokens",
     ],
   });
 });
 
-apiRouter.get("/farmer/:farmerId/credit-profile", (req, res) => {
+apiRouter.get("/farmer/:farmerId/credit-profile", async (req, res) => {
   try {
-    const credit_profile = creditService.generateForFarmer(req.params.farmerId);
+    const credit_profile = await creditService.generateForFarmer(req.params.farmerId);
     return res.json({ credit_profile });
   } catch (error) {
     return res.status(400).json({ message: (error as Error).message });
@@ -69,4 +71,5 @@ apiRouter.use("/poa", poaRouter);
 apiRouter.use("/insurance", insuranceRouter);
 apiRouter.use("/credit", creditRouter);
 apiRouter.use("/traceability", traceabilityRouter);
+apiRouter.use("/marketplace", marketplaceRouter);
 apiRouter.use("/workflow", workflowRouter);

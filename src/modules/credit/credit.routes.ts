@@ -3,9 +3,9 @@ import { creditService } from "./credit.service";
 
 export const creditRouter = Router();
 
-creditRouter.post("/:farmId/generate", (req, res) => {
+creditRouter.post("/:farmId/generate", async (req, res) => {
   try {
-    const creditProfile = creditService.generateForFarm(req.params.farmId);
+    const creditProfile = await creditService.generateForFarm(req.params.farmId);
     return res.status(201).json({
       message: "Credit score generated for financial institutions.",
       creditProfile,

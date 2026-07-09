@@ -25,9 +25,13 @@ async function main(): Promise<void> {
 
   await startBackgroundWorkers();
 
-  app.listen(port, () => {
+  app.listen(port, "0.0.0.0", () => {
     // eslint-disable-next-line no-console
-    console.log(`AgriSentinel backend running on http://localhost:${port}`);
+    console.log(`AgriSentinel backend running on:`);
+    // eslint-disable-next-line no-console
+    console.log(`- Local:    http://localhost:${port}`);
+    // eslint-disable-next-line no-console
+    console.log(`- Network:  http://192.168.1.15:${port}`);
   });
 }
 

@@ -1,6 +1,9 @@
 import { getLatest, store } from "../../data/store";
 import type { InsuranceClaimEvent } from "../../types/domain";
-import { recordBlockchainTx } from "../../utils/blockchain";
+import {
+  recordBlockchainTx,
+  getInsuranceClaimOnChain,
+} from "../../utils/blockchain";
 import { farmService } from "../farms/farm.service";
 import { monitoringService } from "../monitoring/monitoring.service";
 import { poaService } from "../poa/poa.service";
@@ -93,6 +96,48 @@ export const insuranceService = {
   latestByFarm(farmId: string): InsuranceClaimEvent | undefined {
     farmService.getById(farmId);
     return getLatest(store.claims.get(farmId));
+  },
+
+  /**
+   * Record an oracle validation for an on-chain claim.
+   * oracleId must be "oracle_1" or "oracle_2".
+   */
+  async validateClaim(
+    claimId: string,
+    oracleId: "oracle_1" | "oracle_2",
+  ): Promise<{ tx_id: string }> {
+    const tx = await recordBlockchainTx("validateClaim", {
+      claim_id: claimId,
+      oracle_id: oracleId,
+    });
+    return { tx_id: tx.tx_id };
+  },
+
+  /** Release payout for a VALIDATED on-chain claim. */
+  async releasePayout(claimId: string): Promise<{ tx_id: string }> {
+    const tx = await recordBlockchainTx("releasePayout", {
+      claim_id: claimId,
+    });
+    return { tx_id: tx.tx_id };
+  },
+
+  /** Dispute a PENDING or VALIDATED on-chain claim with a reason. */
+  async disputeClaim(
+    claimId: string,
+    disputeReason: string,
+  ): Promise<{ tx_id: string }> {
+    const tx = await recordBlockchainTx("disputeClaim", {
+      claim_id: claimId,
+      dispute_reason: disputeReason,
+    });
+    return { tx_id: tx.tx_id };
+  },
+
+  /** Read the on-chain claim record (Fabric evaluate, no new tx). */
+  async getClaimOnChain(
+    claimId: string,
+  ): Promise<Record<string, unknown> | undefined> {
+    return getInsuranceClaimOnChain(claimId);
   },
 };
 

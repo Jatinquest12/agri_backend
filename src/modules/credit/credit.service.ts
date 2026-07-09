@@ -1,5 +1,7 @@
 import { getLatest, store } from "../../data/store";
 import type { CreditProfile, RiskLevel } from "../../types/domain";
+import { recordBlockchainTx } from "../../utils/blockchain";
+import { fabricGatewayEnabled } from "../../integrations/fabric-gateway";
 import { farmService } from "../farms/farm.service";
 import { insuranceService } from "../insurance/insurance.service";
 
@@ -33,7 +35,7 @@ const computeStability = (values: number[]): number => {
 };
 
 export const creditService = {
-  generateForFarmer(farmerId: string): CreditProfile {
+  async generateForFarmer(farmerId: string): Promise<CreditProfile> {
     const farms = farmService.listByFarmerId(farmerId);
     if (farms.length === 0) {
       throw new Error("No farms found for the specified farmer.");
@@ -93,11 +95,30 @@ export const creditService = {
       generated_at: new Date().toISOString(),
     };
 
+    // Anchor the credit score on-chain when Fabric is enabled.
+    if (fabricGatewayEnabled()) {
+      const snapshotId = `snapshot-${farmerId}-${Date.now()}`;
+      const proofRefs = latestProofs.map((p) => p.proof_hash);
+      try {
+        await recordBlockchainTx("computeScore", {
+          snapshot_id: snapshotId,
+          farm_id: farmIds[0],
+          credit_score: String(creditScore),
+          model_version: "credit-v1",
+          proof_refs: JSON.stringify(proofRefs),
+        });
+        profile.blockchain_snapshot_id = snapshotId;
+      } catch (err) {
+        // Non-fatal: log and continue so local profile is still returned.
+        console.warn("[credit] Failed to anchor score on-chain:", (err as Error).message);
+      }
+    }
+
     pushItem(store.creditProfilesByFarmer, farmerId, profile);
     return profile;
   },
 
-  generateForFarm(farmId: string): CreditProfile {
+  async generateForFarm(farmId: string): Promise<CreditProfile> {
     const farm = farmService.getById(farmId);
     return creditService.generateForFarmer(farm.aadhaar_id);
   },

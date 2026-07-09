@@ -19,6 +19,9 @@ export type BlockchainStatusPayload = {
     farmRegistry: ContractHealthResult;
     dataAnchor: ContractHealthResult;
     proofStore: ContractHealthResult;
+    credit: ContractHealthResult;
+    insurance: ContractHealthResult;
+    marketplace: ContractHealthResult;
   };
 };
 
@@ -41,7 +44,7 @@ export async function getBlockchainStatus(): Promise<BlockchainStatusPayload> {
   };
 
   const health = async (
-    kind: "farmRegistry" | "dataAnchor" | "proofStore",
+    kind: import("../../integrations/fabric-gateway").FabricContractKind,
   ): Promise<ContractHealthResult> => {
     try {
       const message = await evaluateFabricTransaction(kind, "Health");
@@ -52,15 +55,25 @@ export async function getBlockchainStatus(): Promise<BlockchainStatusPayload> {
   };
 
   try {
-    const [farmRegistry, dataAnchor, proofStore] = await Promise.all([
+    const [
+      farmRegistry,
+      dataAnchor,
+      proofStore,
+      credit,
+      insurance,
+      marketplace,
+    ] = await Promise.all([
       health("farmRegistry"),
       health("dataAnchor"),
       health("proofStore"),
+      health("credit"),
+      health("insurance"),
+      health("marketplace"),
     ]);
 
     return {
       ...base,
-      contracts: { farmRegistry, dataAnchor, proofStore },
+      contracts: { farmRegistry, dataAnchor, proofStore, credit, insurance, marketplace },
     };
   } catch (e) {
     return {

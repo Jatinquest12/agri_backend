@@ -273,6 +273,8 @@ export interface CreditProfile {
   risk_level: RiskLevel;
   proof_count_used: number;
   generated_at: string;
+  /** Fabric ledger snapshot ID if anchored on-chain */
+  blockchain_snapshot_id?: string;
 }
 
 export interface MarketplaceRecord {
@@ -293,9 +295,55 @@ export interface BlockchainTransaction {
     | "createFarm"
     | "storeProof"
     | "triggerClaim"
+    | "validateClaim"
+    | "releasePayout"
+    | "disputeClaim"
     | "anchorAudit"
     | "anchorProof"
-    | "anchorBatch";
+    | "anchorBatch"
+    | "computeScore"
+    | "recordLoanEvent"
+    | "mintToken"
+    | "transferToken"
+    | "claimTransfer"
+    | "recallToken";
   payload: Record<string, string | number | boolean>;
   timestamp: string;
+}
+
+// ── Marketplace ────────────────────────────────────────────────────────────
+
+export type TokenStatus = "ACTIVE" | "LOCKED" | "RECALLED";
+
+export interface CommodityTokenRecord {
+  token_id: string;
+  farm_id: string;
+  harvest_ref: string;
+  batch_hash: string;
+  owner_did_hash: string;
+  status: TokenStatus;
+  qr_code_ref: string;
+  minted_at: string;
+  updated_at: string;
+  last_tx_id: string;
+  /** Local tracking */
+  blockchain_tx_id?: string;
+}
+
+// ── Insurance on-chain ─────────────────────────────────────────────────────
+
+export type ClaimStatus = "PENDING" | "VALIDATED" | "PAID" | "DISPUTED";
+
+export interface InsuranceClaimOnChain {
+  claim_id: string;
+  farm_id: string;
+  anomaly_event_ref: string;
+  status: ClaimStatus;
+  oracle_1_validated: boolean;
+  oracle_2_validated: boolean;
+  payout_amount: string;
+  dispute_reason?: string;
+  created_at: string;
+  updated_at: string;
+  last_tx_id: string;
 }
